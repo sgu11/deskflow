@@ -1,7 +1,12 @@
 # Input robustness fork
 
-This branch integrates upstream through commit
-`be5c51405`. It includes:
+This branch includes upstream commit `554230c8f`, which removes pending
+socket event handlers when the server listener stops. The fork queues screen
+entry before refreshing the primary clipboard. The macOS package preparation
+uses a fresh CMake cache, selects Homebrew OpenSSL 3 and checks settings
+migration before staging the app.
+
+The fork also includes:
 
 - macOS server motion isolation, Dock hover dismissal, and balanced cursor hiding;
 - subsecond monotonic clock precision for short timers;

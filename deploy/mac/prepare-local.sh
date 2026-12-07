@@ -28,10 +28,11 @@ qt_svg_lib="$(brew --prefix qtsvg)/lib"
 mkdir -p "$stage_dir"
 
 # Reconfigure on every package build so the embedded SHA matches the source.
-cmake -S "$repo" -B "$build_dir" \
+cmake --fresh -S "$repo" -B "$build_dir" \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo -DBUILD_TESTS=ON -DSKIP_BUILD_TESTS=ON \
   -DBUILD_INSTALLER=OFF -DBUILD_OSX_BUNDLE=ON \
-  -DCMAKE_INSTALL_PREFIX="$stage_dir" -DDEPLOYQT=/usr/bin/true
+  -DCMAKE_INSTALL_PREFIX="$stage_dir" -DDEPLOYQT=/usr/bin/true \
+  -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
 cmake --build "$build_dir" --parallel 4 --target \
   Deskflow deskflow-core app_translations OSXCursorControllerTests \
   EventQueueTests ServerTests ServerProxyTests OSXKeyStateTests KeyStateTests
@@ -39,6 +40,7 @@ cmake --build "$build_dir" --parallel 4 --target \
 QT_QPA_PLATFORM=offscreen ctest --test-dir "$build_dir/src/unittests" --output-on-failure \
   -R '^(OSXCursorControllerTests|EventQueueTests|ServerTests|ServerProxyTests|KeyStateTests)$'
 QT_QPA_PLATFORM=offscreen "$build_dir/src/unittests/platform/OSXKeyStateTests" mapModifiersFromOSX_OSXMask
+python3 "$repo/tests/e2e/settings-upgrade.py" "$build_dir/bin/Deskflow.app/Contents/MacOS/Deskflow"
 git diff --exit-code
 git diff --check
 
