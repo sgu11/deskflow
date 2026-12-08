@@ -222,17 +222,17 @@ private:
   using ModifierHotKeyMap = std::map<KeyModifierMask, uint32_t>;
   using HotKeyToIDMap = std::map<HotKeyItem, uint32_t>;
 
-  // true if screen is being used as a primary screen, false otherwise
+  // true if computer is being used as a primary computer, false otherwise
   bool m_isPrimary;
 
-  // true if mouse has entered the screen
+  // true if mouse has entered the computer
   std::atomic<bool> m_isOnComputer;
 
   // the display
   CGDirectDisplayID m_displayID;
 
   uint32_t m_activeSides = 0;
-  // screen shape stuff
+  // computer shape stuff
   int32_t m_x, m_y;
   int32_t m_w, m_h;
   int32_t m_xCenter, m_yCenter;
@@ -267,7 +267,7 @@ private:
   OSXClipboard m_pasteboard;
   uint32_t m_sequenceNumber;
 
-  // screen saver stuff
+  // computer saver stuff
   OSXScreenSaver *m_screensaver;
   bool m_screensaverNotify;
 

@@ -1,10 +1,10 @@
 # Input robustness fork
 
-This branch includes upstream commit `554230c8f`, which removes pending
-socket event handlers when the server listener stops. The fork queues screen
-entry before refreshing the primary clipboard. The macOS package preparation
-uses a fresh CMake cache, selects Homebrew OpenSSL 3 and checks settings
-migration before staging the app.
+This branch integrates upstream through commit `554230c8f`, which removes
+pending socket event handlers when the server listener stops. The fork queues
+screen entry before refreshing the primary clipboard. The macOS package
+preparation uses a fresh CMake cache, selects Homebrew OpenSSL 3 and checks
+settings migration before staging the app.
 
 The fork also includes:
 
@@ -13,6 +13,7 @@ The fork also includes:
 - the existing macOS client IME shortcut path and input relay changes;
 - Windows server suppression of local Hangul/Kana toggles during remote input;
 - macOS session-lock synchronization through Waynergy's screensaver callback;
+- [Windows session-lock synchronization](windows-lock-sync.md);
 - focused regression tests, protocol compatibility E2E checks, and a macOS
   local app preparation script.
 
@@ -25,8 +26,8 @@ paths remain experimental. Publication does not establish that they improve
 Wi-Fi performance, fix Korean composition, or resolve stuck modifiers.
 
 The Windows routing policy tests pass on macOS, alongside ServerProxyTests
-and KeyStateTests. A native Windows build and Korean type-3 keyboard acceptance
-are still required; the intermittent half-width Katakana symptom is not yet
+and KeyStateTests. Native Korean type-3 keyboard acceptance
+is still required; the intermittent half-width Katakana symptom is not yet
 confirmed fixed. The September 28 source passed 29 non-injecting CTest groups
 on macOS arm64 and the read-only modifier mapping case. Linux and protocol E2E
 results in `upstream-sync.md` apply to the earlier September 22 revision.

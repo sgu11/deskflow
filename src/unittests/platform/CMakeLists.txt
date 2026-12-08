@@ -11,6 +11,13 @@ create_test(
 
 if (WIN32)
   create_test(
+    NAME MSWindowsSessionLockTests
+    DEPENDS platform
+    LIBS base arch
+    SOURCE MSWindowsSessionLockTests.cpp
+    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}/src/lib/platform"
+  )
+  create_test(
     NAME MSWindowsClipboardTests
     DEPENDS platform
     LIBS base arch

@@ -42,7 +42,7 @@ public:
     }
 
     auto &front = m_queue.front();
-    const size_t take = std::min(static_cast<size_t>(n), front.size());
+    const size_t take = std::min<size_t>(static_cast<size_t>(n), front.size());
     if (buffer != nullptr) {
       std::memcpy(buffer, front.data(), take);
     }

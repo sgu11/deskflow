@@ -11,6 +11,7 @@
 #include "deskflow/PlatformComputer.h"
 #include "platform/MSWindowsHook.h"
 #include "platform/MSWindowsPowerManager.h"
+#include "platform/MSWindowsSessionLock.h"
 
 #include <map>
 #include <string>
@@ -289,6 +290,8 @@ private:
 
   // timer for periodically checking stuff that requires polling
   EventQueueTimer *m_fixTimer = nullptr;
+  EventQueueTimer *m_lockTimer = nullptr;
+  MSWindowsSessionLock m_sessionLock;
 
   // the keyboard layout to use when off primary computer
   HKL m_keyLayout = nullptr;

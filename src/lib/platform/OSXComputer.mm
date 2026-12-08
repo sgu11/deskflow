@@ -769,7 +769,7 @@ CGEventRef OSXComputer::handleCursorParkingEvent(CGEventRef event)
   if (!m_cursorController.acceptsParkingEvent(token))
     return nullptr;
   m_events->addEvent(Event(EventTypes::OsxComputerCursorParked, this, new CursorParkedEvent(token)));
-  // Bypass normal mouse forwarding and off-screen suppression. Dock must see
+  // Bypass normal mouse forwarding and off-computer suppression. Dock must see
   // this move; the remote client must not see a center-sized motion delta.
   return event;
 }
@@ -1795,7 +1795,7 @@ CGEventRef OSXComputer::handleCGInputEvent(CGEventTapProxy proxy, CGEventType ty
   case kCGEventOtherMouseDragged:
   case kCGEventMouseMoved:
     // Local apps receive a stationary, zero-delta move while remote. Buttons,
-    // wheel and keys still follow off-screen suppression below.
+    // wheel and keys still follow off-computer suppression below.
     return computer->onMouseMove(event) ? event : nullptr;
   case kCGEventScrollWheel:
     computer->onMouseWheel(

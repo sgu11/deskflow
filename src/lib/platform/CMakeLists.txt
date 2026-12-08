@@ -67,6 +67,8 @@ if(WIN32)
     MSWindowsScreenSaver.h
     MSWindowsSession.cpp
     MSWindowsSession.h
+    MSWindowsSessionLock.cpp
+    MSWindowsSessionLock.h
     MSWindowsWatchdog.cpp
     MSWindowsWatchdog.h
   )

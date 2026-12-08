@@ -37,7 +37,7 @@ restricted service PATH requires the helper to include `/usr/share/omarchy/bin`.
 The stop action is empty: macOS unlock does not authenticate or unlock Linux.
 Each device keeps its own authentication. Other distributions need an appropriate
 local lock command in their Waynergy start hook. Deskflow Linux clients are not
-changed by this work; their `Screen::screensaver()` remains a no-op.
+changed by this work; their `Computer::screensaver()` remains a no-op.
 
 ## Build and native acceptance
 

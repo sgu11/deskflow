@@ -205,6 +205,12 @@ void MSWindowsComputer::disable()
   LOG_DEBUG("disabling %s computer", m_isPrimary ? "primary" : "secondary");
   m_isEnabled = false;
 
+  if (m_lockTimer != nullptr) {
+    m_events->removeHandler(EventTypes::Timer, m_lockTimer);
+    m_events->deleteTimer(m_lockTimer);
+    m_lockTimer = nullptr;
+  }
+
   // stop tracking the active desk
   m_desks->disable();
 
@@ -362,7 +368,18 @@ void MSWindowsComputer::openScreensaver(bool notify)
 
   m_screensaverNotify = notify;
   if (m_screensaverNotify) {
-    m_desks->installScreensaverHooks(true);
+    // Like macOS, synchronize authenticated session locking, not a visual
+    // screensaver or an inaccessible desktop (which can also mean UAC).
+    if (m_isPrimary && m_lockTimer == nullptr) {
+      m_sessionLock = MSWindowsSessionLock();
+      m_lockTimer = m_events->newTimer(0.25, nullptr);
+      m_events->addHandler(EventTypes::Timer, m_lockTimer, [this](const auto &) {
+        if (const auto locked = m_sessionLock.poll(); locked.has_value()) {
+          LOG_INFO("Windows session %s; synchronizing clients", *locked ? "locked" : "unlocked");
+          sendEvent(*locked ? EventTypes::PrimaryScreenSaverActivated : EventTypes::PrimaryScreenSaverDeactivated);
+        }
+      });
+    }
   } else if (m_screensaver) {
     m_screensaver->disable();
   }
@@ -370,6 +387,11 @@ void MSWindowsComputer::openScreensaver(bool notify)
 
 void MSWindowsComputer::closeScreensaver()
 {
+  if (m_lockTimer != nullptr) {
+    m_events->removeHandler(EventTypes::Timer, m_lockTimer);
+    m_events->deleteTimer(m_lockTimer);
+    m_lockTimer = nullptr;
+  }
   if (m_screensaver != nullptr) {
     if (m_screensaverNotify) {
       m_desks->installScreensaverHooks(false);
@@ -1285,6 +1307,10 @@ bool MSWindowsComputer::onMouseWheel(int32_t xDelta, int32_t yDelta)
 
 bool MSWindowsComputer::onScreensaver(bool activated)
 {
+  // Primary notifications come exclusively from the session lock monitor.
+  if (m_isPrimary) {
+    return true;
+  }
   // ignore this message if there are any other screen saver
   // messages already in the queue.  this is important because
   // our checkStarted() function has a deliberate delay, so it
