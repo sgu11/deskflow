@@ -51,6 +51,8 @@ public:
     return false;
   }
 
+  bool usesRfcomm() const;
+
   //@}
 
   // IComputer

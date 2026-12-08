@@ -48,3 +48,10 @@ ticks, keys and other messages send a pending position first. Relative motion an
 ordinary network connections retain their usual delivery behavior.
 Set `rfcommMotionHz=30` under `[server]` in the Deskflow settings file to
 try a lower rate on the next RFCOMM connection. The valid range is 30–60 Hz.
+
+When clipboard sharing is enabled, the RFCOMM peer receives at most 1,024
+bytes of plain UTF-8 text per item. The server selects text before applying
+the limit, so HTML and image representations in a mixed offer are excluded.
+It accepts ownership from an RFCOMM peer only after validating the received
+item. Waynergy also uses the RFCOMM profile to bound its clipboard offers
+before transmission. An over-limit item is skipped in full.

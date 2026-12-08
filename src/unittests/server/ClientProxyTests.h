@@ -23,6 +23,7 @@ private Q_SLOTS:
   void keyUp_data();
   void keyUp();
   void rfcommMotionKeepsLatestPositionAndInputOrder();
+  void rfcommClipboardAcceptsOnlyBoundedPlainText();
 
 private:
   Log m_log;

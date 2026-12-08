@@ -11,7 +11,11 @@
 #include "deskflow/ProtocolUtil.h"
 #include "deskflow/StreamChunker.h"
 #include "io/IStream.h"
+#include "server/RfcommClipboard.h"
 #include "server/Server.h"
+
+#include <algorithm>
+#include <utility>
 
 //
 // ClientProxy1_6
@@ -33,18 +37,23 @@ ClientProxy1_6::~ClientProxy1_6()
 
 void ClientProxy1_6::setClipboard(ClipboardID id, const IClipboard *clipboard)
 {
-  // ignore if this clipboard is already clean
-  if (m_clipboard[id].m_dirty) {
-    // this clipboard is now clean
-    m_clipboard[id].m_dirty = false;
+  if (!m_clipboard[id].m_dirty)
+    return;
+  m_clipboard[id].m_dirty = false;
+
+  std::string data;
+  if (usesRfcomm()) {
+    data = RfcommClipboard::encode(*clipboard);
+    if (data.empty() || data.size() > m_server->getMaximumClipboardSizeBytes())
+      return;
+    ProtocolUtil::writef(getStream(), kMsgCClipboard, id, 0);
+  } else {
     Clipboard::copy(&m_clipboard[id].m_clipboard, clipboard);
-
-    std::string data = m_clipboard[id].m_clipboard.marshall();
-
-    LOG_DEBUG("sending clipboard %d to \"%s\"", id, getName().c_str());
-
-    StreamChunker::sendClipboard(data, id, 0, m_events, this);
+    data = m_clipboard[id].m_clipboard.marshall();
   }
+
+  LOG_DEBUG("sending clipboard %d to \"%s\"", id, getName().c_str());
+  StreamChunker::sendClipboard(data, id, 0, m_events, this);
 }
 
 bool ClientProxy1_6::recvClipboard()
@@ -53,25 +62,27 @@ bool ClientProxy1_6::recvClipboard()
   ClipboardID id;
   uint32_t seq;
 
-  auto r = ClipboardChunk::assemble(
-      getStream(), m_clipboardDataCached, id, seq, m_clipboardChunkState, m_server->getMaximumClipboardSizeBytes()
-  );
+  const bool rfcomm = usesRfcomm();
+  const auto globalLimit = m_server->getMaximumClipboardSizeBytes();
+  const auto limit = rfcomm ? std::min(globalLimit, RfcommClipboard::WireBytes) : globalLimit;
+  const auto r = ClipboardChunk::assemble(getStream(), m_clipboardDataCached, id, seq, m_clipboardChunkState, limit);
 
   if (r == TransferState::Started) {
     size_t size = ClipboardChunk::getExpectedSize(m_clipboardChunkState);
     LOG_DEBUG("receiving clipboard %d size=%zu", id, size);
   } else if (r == TransferState::Finished) {
+    const auto data = std::exchange(m_clipboardDataCached, {});
+    if (rfcomm && !RfcommClipboard::isPermitted(data))
+      return true;
     LOG(
-        (CLOG_DEBUG "received client \"%s\" clipboard %d seqnum=%d, size=%zu", getName().c_str(), id, seq,
-         m_clipboardDataCached.size())
+        (CLOG_DEBUG "received client \"%s\" clipboard %d seqnum=%d, size=%zu", getName().c_str(), id, seq, data.size())
     );
-    // save clipboard
-    m_clipboard[id].m_clipboard.unmarshall(m_clipboardDataCached, 0);
+    m_clipboard[id].m_clipboard.unmarshall(data, 0);
     m_clipboard[id].m_sequenceNumber = seq;
-    m_clipboardDataCached.clear();
-    m_clipboardDataCached.shrink_to_fit();
 
     // notify
+    if (rfcomm)
+      notifyClipboardGrabbed(id, seq);
     auto *info = new ClipboardInfo;
     info->m_id = id;
     info->m_sequenceNumber = seq;

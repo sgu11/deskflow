@@ -430,11 +430,16 @@ bool ClientProxy1_0::recvGrabClipboard()
     return false;
   }
 
-  // notify
+  // RFCOMM adopts ownership only after receiving a permitted clipboard item.
+  if (!usesRfcomm())
+    notifyClipboardGrabbed(id, seqNum);
+  return true;
+}
+
+void ClientProxy1_0::notifyClipboardGrabbed(ClipboardID id, uint32_t seqNum)
+{
   auto *info = new ClipboardInfo;
   info->m_id = id;
   info->m_sequenceNumber = seqNum;
   m_events->addEvent(Event(EventTypes::ClipboardGrabbed, getEventTarget(), info));
-
-  return true;
 }

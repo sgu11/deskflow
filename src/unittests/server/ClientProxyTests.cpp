@@ -16,6 +16,7 @@
 #include "server/ClientProxy1_6.h"
 #include "server/ClientProxy1_7.h"
 #include "server/ClientProxy1_8.h"
+#include "server/RfcommClipboard.h"
 #include "server/RfcommPacketStream.h"
 
 #include <memory>
@@ -267,6 +268,46 @@ void ClientProxyTests::rfcommMotionKeepsLatestPositionAndInputOrder()
   stream.close();
   QVERIFY(!events.getEvent(timer, 0.01));
   QCOMPARE(wire.take(), QByteArray());
+}
+
+void ClientProxyTests::rfcommClipboardAcceptsOnlyBoundedPlainText()
+{
+  using Format = IClipboard::Format;
+  Clipboard mixed;
+  const auto offer = [&mixed](std::string_view text) -> const Clipboard & {
+    auto &clipboard = mixed;
+    clipboard.open(0);
+    clipboard.empty();
+    clipboard.add(Format::HTML, "<a>example</a>");
+    clipboard.add(Format::Bitmap, "image");
+    if (!text.empty())
+      clipboard.add(Format::Text, std::string(text));
+    clipboard.close();
+    return clipboard;
+  };
+
+  const auto text = std::string("https://example.org/\xe2\x9c\x93");
+  const auto wire = RfcommClipboard::encode(offer(text));
+  QVERIFY(RfcommClipboard::isPermitted(wire));
+  QVERIFY(!RfcommClipboard::isPermitted(mixed.marshall()));
+  Clipboard decoded;
+  decoded.unmarshall(wire, 0);
+  QVERIFY(decoded.open(0));
+  QCOMPARE(decoded.get(Format::Text), text);
+  QVERIFY(!decoded.has(Format::Bitmap));
+  QVERIFY(!decoded.has(Format::HTML));
+  decoded.close();
+
+  const auto boundary = RfcommClipboard::encode(offer(std::string(1021, 'a') + "\xe2\x9c\x93"));
+  QCOMPARE(boundary.size(), size_t(1036));
+  QVERIFY(RfcommClipboard::isPermitted(boundary));
+  QVERIFY(RfcommClipboard::encode(offer(std::string(1022, 'a') + "\xe2\x9c\x93")).empty());
+  QVERIFY(RfcommClipboard::encode(offer("")).empty());
+  QVERIFY(RfcommClipboard::encode(offer("\xed\xa0\x80")).empty());
+  QVERIFY(!RfcommClipboard::isPermitted(wire + "x"));
+  auto invalid = wire;
+  invalid.back() = '\0';
+  QVERIFY(!RfcommClipboard::isPermitted(invalid));
 }
 
 QTEST_MAIN(ClientProxyTests)

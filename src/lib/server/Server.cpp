@@ -24,9 +24,10 @@
 #include "server/ClientProxy.h"
 #include "server/ClientProxyUnknown.h"
 #include "server/PrimaryClient.h"
+#include "server/RfcommClipboard.h"
 
-#ifdef _WIN32
 #include <algorithm>
+#ifdef _WIN32
 #include <array>
 #endif
 #include <cmath>
@@ -200,7 +201,7 @@ Server::~Server()
 
 size_t Server::getMaximumClipboardSizeBytes() const
 {
-  return m_maximumClipboardSize * 1024;
+  return m_enableClipboard ? m_maximumClipboardSize * 1024 : 0;
 }
 
 bool Server::setConfig(const ServerConfig &config)
@@ -492,7 +493,7 @@ void Server::switchComputer(BaseClientProxy *dst, int32_t x, int32_t y, bool for
         if (leavingPrimary && clipboard.m_clipboardOwner == getName(m_primaryClient)) {
           refreshClipboard(m_primaryClient, id, clipboard.m_clipboardSeqNum);
         }
-        if (clipboard.m_clipboardSize <= getMaximumClipboardSizeBytes()) {
+        if (m_active->usesRfcomm() || clipboard.m_clipboardSize <= getMaximumClipboardSizeBytes()) {
           m_active->setClipboard(id, &clipboard.m_clipboard);
         }
       }
@@ -1045,6 +1046,12 @@ void Server::stopRelativeMoves()
 void Server::sendOptions(BaseClientProxy *client) const
 {
   OptionsList optionsList;
+  const bool rfcomm = client->usesRfcomm();
+  const auto wireValue = [rfcomm](OptionID id, OptionValue value) {
+    if (rfcomm && id == kOptionClipboardSharingSize)
+      value = std::clamp<OptionValue>(value, 0, RfcommClipboard::CompatibilityKiB);
+    return static_cast<uint32_t>(value);
+  };
 
   // look up options for client
   const Config::ScreenOptions *options = m_config->getOptions(getName(client));
@@ -1053,7 +1060,7 @@ void Server::sendOptions(BaseClientProxy *client) const
     optionsList.reserve(2 * options->size());
     for (auto [optionId, optionValue] : *options) {
       optionsList.push_back(optionId);
-      optionsList.push_back(static_cast<uint32_t>(optionValue));
+      optionsList.push_back(wireValue(optionId, optionValue));
     }
   }
 
@@ -1064,7 +1071,7 @@ void Server::sendOptions(BaseClientProxy *client) const
     optionsList.reserve(optionsList.size() + 2 * options->size());
     for (auto [optionId, optionValue] : *options) {
       optionsList.push_back(optionId);
-      optionsList.push_back(static_cast<uint32_t>(optionValue));
+      optionsList.push_back(wireValue(optionId, optionValue));
     }
   }
 
@@ -1198,6 +1205,9 @@ void Server::handleClipboardGrabbed(const Event &event, BaseClientProxy *grabber
     BaseClientProxy *client = index->second;
     if (client == grabber) {
       client->setClipboardDirty(info->m_id, false);
+    } else if (client->usesRfcomm()) {
+      // Announce a grab to this client only when a permitted text item is ready.
+      client->setClipboardDirty(info->m_id, true);
     } else {
       client->grabClipboard(info->m_id);
     }
@@ -1435,7 +1445,7 @@ void Server::handleLockCursorToComputerEvent(const Event &event)
 
 void Server::onClipboardChanged(const BaseClientProxy *sender, ClipboardID id, uint32_t seqNum)
 {
-  if (refreshClipboard(sender, id, seqNum)) {
+  if (getMaximumClipboardSizeBytes() && refreshClipboard(sender, id, seqNum)) {
     m_active->setClipboard(id, &m_clipboards[id].m_clipboard);
   }
 }
@@ -1459,6 +1469,12 @@ bool Server::refreshClipboard(const BaseClientProxy *sender, ClipboardID id, uin
   std::string data = clipboard.m_clipboard.marshall();
   clipboard.m_clipboardSize = data.size();
   if (clipboard.m_clipboardSize > getMaximumClipboardSizeBytes()) {
+    // A large image can coexist with a short text item. The RFCOMM proxy
+    // applies the transfer limit after selecting the text format.
+    if (m_active->usesRfcomm()) {
+      m_active->setClipboardDirty(id, m_active != sender);
+      return true;
+    }
     LOG_WARN("not sending clipboard data, exceeds limit: %i KB", m_maximumClipboardSize);
     return false;
   }

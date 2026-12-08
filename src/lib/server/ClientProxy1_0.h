@@ -65,6 +65,7 @@ protected:
   virtual void addHeartbeatTimer();
   virtual void removeHeartbeatTimer();
   virtual bool recvClipboard();
+  void notifyClipboardGrabbed(ClipboardID id, uint32_t seqNum);
 
 private:
   void disconnect();

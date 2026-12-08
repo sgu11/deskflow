@@ -36,6 +36,8 @@ add_library(server STATIC
   InputFilter.h
   PrimaryClient.cpp
   PrimaryClient.h
+  RfcommClipboard.cpp
+  RfcommClipboard.h
   RfcommPacketStream.cpp
   RfcommPacketStream.h
   Server.cpp
