@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: GPL-2.0-only
+cmake_minimum_required(VERSION 3.16)
+project(deskflow-rfcomm LANGUAGES CXX)
+
+add_executable(deskflow-rfcomm bridge.cpp)
+target_compile_features(deskflow-rfcomm PRIVATE cxx_std_17)
+if(WIN32)
+  target_link_libraries(deskflow-rfcomm PRIVATE ws2_32)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(BLUEZ REQUIRED IMPORTED_TARGET bluez)
+  target_link_libraries(deskflow-rfcomm PRIVATE PkgConfig::BLUEZ)
+else()
+  message(FATAL_ERROR "The RFCOMM bridge supports Windows and Linux")
+endif()
