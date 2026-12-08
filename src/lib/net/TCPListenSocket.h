@@ -42,12 +42,8 @@ public:
   ISocketMultiplexerJob *serviceListening(ISocketMultiplexerJob *, bool, bool, bool);
 
 protected:
+  ArchSocket acceptPeer(bool &rfcommBridge);
   void setListeningJob();
-
-  ArchSocket socket() const
-  {
-    return m_socket;
-  }
 
   IEventQueue *events() const
   {

@@ -7,6 +7,8 @@
 #include "ClientProxyTests.h"
 
 #include "../deskflow/MockEventQueue.h"
+#include "arch/Arch.h"
+#include "base/EventQueue.h"
 #include "deskflow/AppUtil.h"
 #include "io/IStream.h"
 #include "server/ClientProxy1_0.h"
@@ -14,6 +16,7 @@
 #include "server/ClientProxy1_6.h"
 #include "server/ClientProxy1_7.h"
 #include "server/ClientProxy1_8.h"
+#include "server/RfcommPacketStream.h"
 
 #include <memory>
 #include <string>
@@ -220,6 +223,50 @@ void ClientProxyTests::keyUp()
   ProxyUnderTest test(minor);
   test.proxy->keyUp(kKey, kMask, kButton);
   QCOMPARE(test.stream->take(), expected);
+}
+
+void ClientProxyTests::rfcommMotionKeepsLatestPositionAndInputOrder()
+{
+  Arch arch;
+  arch.init();
+  EventQueue events;
+  CapturingStream wire;
+  RfcommPacketStream stream(&events, &wire, std::chrono::milliseconds(500));
+  const auto frame = [](const QByteArray &packet) {
+    return QByteArray::fromHex("000000") + char(packet.size()) + packet;
+  };
+  const auto send = [&](const QByteArray &packet) { stream.write(packet.constData(), uint32_t(packet.size())); };
+  const auto first = "DMMV" + QByteArray::fromHex("0010 0020");
+  const auto middle = "DMMV" + QByteArray::fromHex("0011 0020");
+  const auto latest = "DMMV" + QByteArray::fromHex("0012 0020");
+  const auto click = "DMDN" + QByteArray::fromHex("01");
+  const auto wheel = "DMWM" + QByteArray::fromHex("0000 0078");
+  const auto relative = "DMRM" + QByteArray::fromHex("0002 ffff");
+  const auto key = "DKUP" + QByteArray::fromHex("0061 0000");
+
+  send(first);
+  QCOMPARE(wire.take(), frame(first));
+  send(middle);
+  send(latest);
+  QCOMPARE(wire.take(), QByteArray());
+  send(click);
+  send(wheel);
+  send(relative);
+  send(key);
+  QCOMPARE(wire.take(), frame(latest) + frame(click) + frame(wheel) + frame(relative) + frame(key));
+
+  send(middle);
+  send(latest);
+  Event timer;
+  QVERIFY(events.getEvent(timer, 2.0));
+  QCOMPARE(timer.getType(), EventTypes::Timer);
+  QVERIFY(events.dispatchEvent(timer));
+  QCOMPARE(wire.take(), frame(latest));
+
+  send(middle);
+  stream.close();
+  QVERIFY(!events.getEvent(timer, 0.01));
+  QCOMPARE(wire.take(), QByteArray());
 }
 
 QTEST_MAIN(ClientProxyTests)

@@ -99,7 +99,14 @@ std::unique_ptr<IDataSocket> TCPListenSocket::accept()
 {
   std::unique_ptr<IDataSocket> socket;
   try {
-    socket = std::make_unique<TCPSocket>(m_events, m_socketMultiplexer, ARCH->acceptSocket(m_socket, nullptr));
+    bool rfcommBridge = false;
+    const auto connection = acceptPeer(rfcommBridge);
+    if (!connection) {
+      setListeningJob();
+      return nullptr;
+    }
+    socket = std::make_unique<TCPSocket>(m_events, m_socketMultiplexer, connection);
+    socket->setRfcommBridge(rfcommBridge);
     setListeningJob();
     return socket;
   } catch (ArchNetworkException &) {
@@ -113,6 +120,20 @@ std::unique_ptr<IDataSocket> TCPListenSocket::accept()
     }
     throw ex;
   }
+}
+
+ArchSocket TCPListenSocket::acceptPeer(bool &rfcommBridge)
+{
+  ArchNetAddress peer = nullptr;
+  const auto connection = ARCH->acceptSocket(m_socket, &peer);
+  if (peer) {
+    const auto closeAddress = [](ArchNetAddress address) { ARCH->closeAddr(address); };
+    const std::unique_ptr<ArchNetAddressImpl, decltype(closeAddress)> address(peer, closeAddress);
+    // The RFCOMM helper binds its local TCP connection to this address. This is only a pacing hint.
+    const auto numericAddress = ARCH->addrToString(address.get());
+    rfcommBridge = numericAddress == "127.0.0.2" || numericAddress == "::ffff:127.0.0.2";
+  }
+  return connection;
 }
 
 void TCPListenSocket::setListeningJob()

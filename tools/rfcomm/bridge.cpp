@@ -333,6 +333,11 @@ void serve(const std::array<unsigned char, 6> &peer, unsigned short port)
         continue;
       }
       Socket tcp(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
+      auto source = loopback(0);
+      source.sin_addr.s_addr = htonl(INADDR_LOOPBACK + 1);
+      // Identify this locally forwarded connection so Deskflow can pace mouse motion before TLS.
+      if (bind(tcp.fd, socketAddress(source), sizeof(source)))
+        std::cout << "RFCOMM pacing address unavailable; using the default loopback address" << std::endl;
       const auto target = loopback(port);
       if (connect(tcp.fd, socketAddress(target), sizeof(target)))
         throw failure("connect to local Deskflow");

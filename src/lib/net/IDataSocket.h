@@ -54,4 +54,16 @@ public:
   void *getEventTarget() const override;
 
   virtual bool isFatal() const = 0;
+
+  bool isRfcommBridge() const
+  {
+    return m_rfcommBridge;
+  }
+  void setRfcommBridge(bool value)
+  {
+    m_rfcommBridge = value;
+  }
+
+private:
+  bool m_rfcommBridge = false;
 };

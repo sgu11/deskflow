@@ -32,9 +32,14 @@ std::unique_ptr<IDataSocket> SecureListenSocket::accept()
 {
   std::unique_ptr<SecureSocket> secureSocket;
   try {
-    secureSocket = std::make_unique<SecureSocket>(
-        events(), socketMultiplexer(), ARCH->acceptSocket(socket(), nullptr), m_securityLevel
-    );
+    bool rfcommBridge = false;
+    const auto connection = acceptPeer(rfcommBridge);
+    if (!connection) {
+      setListeningJob();
+      return nullptr;
+    }
+    secureSocket = std::make_unique<SecureSocket>(events(), socketMultiplexer(), connection, m_securityLevel);
+    secureSocket->setRfcommBridge(rfcommBridge);
     secureSocket->initSsl(true);
 
     setListeningJob();

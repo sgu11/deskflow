@@ -38,3 +38,11 @@ and other display arrangements still require acceptance.
 The September 28 update includes upstream screen-settings and clipboard fixes,
 macOS F17-F20 mapping and client display wake, plus an optional Print Screen
 setup helper documented in `macos-special-keys.md`.
+
+The Windows RFCOMM bridge marks its local TCP connection with source address
+`127.0.0.2`. Deskflow uses that connection hint to pace absolute mouse positions
+at 40 Hz before TLS, without changing the wire protocol. The first position after
+idle is sent immediately. During bursts the newest position replaces an older
+pending one, and the last position is sent even when motion stops. Clicks, wheel
+ticks, keys and other messages send a pending position first. Relative motion and
+ordinary network connections retain their usual delivery behavior.

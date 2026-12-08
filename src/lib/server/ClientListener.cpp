@@ -19,6 +19,7 @@
 #include "net/SocketException.h"
 #include "server/ClientProxy.h"
 #include "server/ClientProxyUnknown.h"
+#include "server/RfcommPacketStream.h"
 
 //
 // ClientListener
@@ -158,7 +159,13 @@ void ClientListener::handleClientAccepted(IDataSocket *socket)
   LOG_INFO("accepted client connection");
 
   // filter socket messages, including a packetizing filter
-  deskflow::IStream *stream = new PacketStreamFilter(m_events, socket, false);
+  PacketStreamFilter *stream;
+  if (socket->isRfcommBridge()) {
+    LOG_INFO("RFCOMM absolute mouse motion pacing enabled (40 Hz)");
+    stream = new RfcommPacketStream(m_events, socket, std::chrono::milliseconds(25));
+  } else {
+    stream = new PacketStreamFilter(m_events, socket, false);
+  }
   assert(m_server != nullptr);
 
   // create proxy for unknown client
