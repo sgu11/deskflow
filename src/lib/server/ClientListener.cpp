@@ -12,6 +12,7 @@
 #include "arch/Arch.h"
 #include "base/IEventQueue.h"
 #include "base/Log.h"
+#include "common/Settings.h"
 #include "deskflow/PacketStreamFilter.h"
 #include "net/IDataSocket.h"
 #include "net/IListenSocket.h"
@@ -161,8 +162,13 @@ void ClientListener::handleClientAccepted(IDataSocket *socket)
   // filter socket messages, including a packetizing filter
   PacketStreamFilter *stream;
   if (socket->isRfcommBridge()) {
-    LOG_INFO("RFCOMM absolute mouse motion pacing enabled (40 Hz)");
-    stream = new RfcommPacketStream(m_events, socket, std::chrono::milliseconds(25));
+    const auto configured = Settings::value(Settings::Server::RfcommMotionHz).toInt();
+    const auto rate = (configured >= 30 && configured <= 60)
+                          ? configured
+                          : Settings::defaultValue(Settings::Server::RfcommMotionHz).toInt();
+    const auto interval = std::chrono::ceil<std::chrono::microseconds>(std::chrono::duration<double>(1.0 / rate));
+    LOG_INFO("RFCOMM absolute mouse motion pacing enabled (%d Hz)", rate);
+    stream = new RfcommPacketStream(m_events, socket, interval);
   } else {
     stream = new PacketStreamFilter(m_events, socket, false);
   }

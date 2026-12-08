@@ -46,3 +46,5 @@ idle is sent immediately. During bursts the newest position replaces an older
 pending one, and the last position is sent even when motion stops. Clicks, wheel
 ticks, keys and other messages send a pending position first. Relative motion and
 ordinary network connections retain their usual delivery behavior.
+Set `rfcommMotionHz=30` under `[server]` in the Deskflow settings file to
+try a lower rate on the next RFCOMM connection. The valid range is 30–60 Hz.

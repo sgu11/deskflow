@@ -11,7 +11,7 @@
 #include <cstring>
 
 RfcommPacketStream::RfcommPacketStream(
-    IEventQueue *events, deskflow::IStream *stream, std::chrono::milliseconds motionInterval
+    IEventQueue *events, deskflow::IStream *stream, std::chrono::microseconds motionInterval
 )
     : PacketStreamFilter(events, stream, false),
       m_events(events),

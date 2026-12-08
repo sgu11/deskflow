@@ -382,6 +382,9 @@ QVariant Settings::defaultValue(const QString &key)
   if (key == Server::Heartbeat)
     return 5000;
 
+  if (key == Server::RfcommMotionHz)
+    return 40;
+
   if (key == Server::SwitchDelay || key == Server::SwitchDoubleTap)
     return 250;
 

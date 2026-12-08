@@ -15,7 +15,7 @@ class EventQueueTimer;
 class RfcommPacketStream final : public PacketStreamFilter
 {
 public:
-  RfcommPacketStream(IEventQueue *events, deskflow::IStream *stream, std::chrono::milliseconds motionInterval);
+  RfcommPacketStream(IEventQueue *events, deskflow::IStream *stream, std::chrono::microseconds motionInterval);
   ~RfcommPacketStream() override;
 
   void write(const void *packet, uint32_t size) override;
@@ -30,7 +30,7 @@ private:
 
   using Clock = std::chrono::steady_clock;
   IEventQueue *const m_events;
-  const std::chrono::milliseconds m_motionInterval;
+  const std::chrono::microseconds m_motionInterval;
   EventQueueTimer *m_motionTimer = nullptr;
   Clock::time_point m_nextMotion = (Clock::time_point::min)();
   // DMMV consists of the four-byte command and two 16-bit absolute coordinates.
