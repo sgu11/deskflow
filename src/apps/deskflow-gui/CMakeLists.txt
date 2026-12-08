@@ -57,6 +57,7 @@ install(
 )
 
 if(WIN32)
+  add_dependencies(${target} deskflow-rfcomm)
   set_target_properties(${target} PROPERTIES LINK_FLAGS "/NODEFAULTLIB:LIBCMT")
 
   install(RUNTIME_DEPENDENCY_SET guiDeps

@@ -17,6 +17,7 @@
 #endif
 
 #include <array>
+#include <atomic>
 #include <cerrno>
 #include <chrono>
 #include <csignal>
@@ -27,7 +28,13 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <thread>
 #include <utility>
+
+#ifdef _WIN32
+void scanBluetoothDevices();
+void pairBluetoothDevice(const std::array<unsigned char, 6> &peer);
+#endif
 
 namespace {
 
@@ -46,10 +53,11 @@ constexpr unsigned short clientPort = 24801;
 using Clock = std::chrono::steady_clock;
 Clock::time_point deadline = Clock::time_point::max();
 volatile std::sig_atomic_t stopping = 0;
+std::atomic_bool controlStopped{false};
 
 bool running()
 {
-  return !stopping && Clock::now() < deadline;
+  return !stopping && !controlStopped && Clock::now() < deadline;
 }
 
 int socketError()
@@ -428,6 +436,16 @@ int main(int argc, char **argv)
     return 0;
   }
   try {
+#ifdef _WIN32
+    if (argc == 2 && std::strcmp(argv[1], "--scan") == 0) {
+      scanBluetoothDevices();
+      return 0;
+    }
+    if (argc == 3 && std::strcmp(argv[1], "--pair") == 0) {
+      pairBluetoothDevice(peerAddress(argv[2]));
+      return 0;
+    }
+#endif
     if (argc < 2 || argc % 2 != 0)
       throw std::runtime_error("Use --help for usage");
     const auto peer = peerAddress(argv[1]);
@@ -443,6 +461,15 @@ int main(int argc, char **argv)
         port = static_cast<unsigned short>(number(argv[i + 1], 65535));
       else if (option == "--lifetime")
         deadline = Clock::now() + std::chrono::seconds(number(argv[i + 1], 86400));
+#ifdef _WIN32
+      else if (option == "--control" && std::strcmp(argv[i + 1], "stdin") == 0) {
+        std::thread([] {
+          std::string command;
+          std::getline(std::cin, command);
+          controlStopped = true;
+        }).detach();
+      }
+#endif
       else
         throw std::runtime_error("Unknown option: " + option);
     }

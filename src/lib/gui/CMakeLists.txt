@@ -11,6 +11,11 @@ if(APPLE)
     OSXHelpers.h
     OSXHelpers.mm
   )
+elseif(WIN32)
+  set(platform_sources
+    dialogs/BluetoothPairingDialog.cpp
+    dialogs/BluetoothPairingDialog.h
+  )
 endif()
 
 add_library(${target} STATIC

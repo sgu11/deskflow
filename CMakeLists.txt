@@ -240,6 +240,11 @@ add_subdirectory(docs)
 # build translations before source, I18N unit tests fail if they are missing
 add_subdirectory(translations)
 
+if(WIN32)
+  add_subdirectory(tools/rfcomm)
+  install(TARGETS deskflow-rfcomm RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+
 add_subdirectory(src)
 
 install(

@@ -19,6 +19,9 @@
 #include "dialogs/HelpDialog.h"
 #include "dialogs/ServerConfigDialog.h"
 #include "dialogs/SettingsDialog.h"
+#ifdef Q_OS_WIN
+#include "dialogs/BluetoothPairingDialog.h"
+#endif
 
 #include "common/PlatformInfo.h"
 #include "common/Settings.h"
@@ -549,6 +552,15 @@ void MainWindow::updateModeControls()
   const bool isServer = mode == Settings::CoreMode::Server;
   const bool isClient = mode == Settings::CoreMode::Client;
 
+#ifdef Q_OS_WIN
+  m_actionBluetooth->setVisible(isServer);
+  if (m_bluetoothDialog) {
+    if (!isServer)
+      m_bluetoothDialog->stopListening();
+    m_bluetoothDialog->setServerPort(Settings::value(Settings::Core::Port).toInt());
+  }
+#endif
+
   ui->serverOptions->setVisible(isServer);
   ui->clientOptions->setVisible(isClient);
   ui->lblNoMode->setVisible(!isServer && !isClient);
@@ -686,6 +698,17 @@ void MainWindow::createMenuBar()
   m_menuFile->addAction(m_actionQuit);
 
   m_menuEdit->addAction(m_actionSettings);
+#ifdef Q_OS_WIN
+  m_actionBluetooth = m_menuEdit->addAction(QString());
+  connect(m_actionBluetooth, &QAction::triggered, this, [this] {
+    if (!m_bluetoothDialog)
+      m_bluetoothDialog = new BluetoothPairingDialog(this);
+    m_bluetoothDialog->setServerPort(Settings::value(Settings::Core::Port).toInt());
+    m_bluetoothDialog->show();
+    m_bluetoothDialog->raise();
+    m_bluetoothDialog->activateWindow();
+  });
+#endif
 
   m_menuView->addAction(m_logDock->toggleViewAction());
 
@@ -1105,6 +1128,9 @@ void MainWindow::updateText()
   //: %1 will be the replaced with the appname
   m_actionRestore->setText(tr("&Open %1").arg(kAppName));
   m_actionSettings->setText(tr("&Preferences"));
+#ifdef Q_OS_WIN
+  m_actionBluetooth->setText(tr("Bluetooth clients…"));
+#endif
   m_actionStartCore->setText(tr("&Start"));
   m_actionRestartCore->setText(tr("Rest&art"));
   m_actionStopCore->setText(tr("S&top"));

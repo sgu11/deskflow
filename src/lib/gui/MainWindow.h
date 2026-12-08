@@ -27,6 +27,9 @@
 #endif
 
 class QAction;
+#ifdef Q_OS_WIN
+class BluetoothPairingDialog;
+#endif
 class QMenu;
 class QLocalServer;
 
@@ -201,6 +204,10 @@ private:
   QAction *m_actionTrayQuit = nullptr;
   QAction *m_actionRestore = nullptr;
   QAction *m_actionSettings = nullptr;
+#ifdef Q_OS_WIN
+  QAction *m_actionBluetooth = nullptr;
+  BluetoothPairingDialog *m_bluetoothDialog = nullptr;
+#endif
   QAction *m_actionStartCore = nullptr;
   QAction *m_actionRestartCore = nullptr;
   QAction *m_actionStopCore = nullptr;

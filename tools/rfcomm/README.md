@@ -8,6 +8,28 @@ exchange their original TLS stream over the bridge.
 Waynergy → Linux loopback :24801 → RFCOMM → Windows loopback :24800 → Deskflow
 ```
 
+## Pair and connect from the applications
+
+1. Open the Waynergy panel and select **Pair a server**. It shows the Linux
+   computer name and a one-time PIN for 90 seconds.
+2. In Deskflow server mode, open **Edit → Bluetooth clients** and select
+   **Find clients**. Choose the Linux computer by name, enter the PIN and
+   select **Pair**. Approve the Windows computer shown in Waynergy.
+3. Choose the paired client in Deskflow and select **Start Bluetooth**. With
+   the Deskflow server running, select the paired Windows computer in
+   Waynergy and press **Connect**.
+
+The Deskflow window manages the listener for one selected client. The
+Waynergy panel displays the selected server name and offers **Use network**
+to restore the original profile. The existing screen name still needs to
+match the entry in Deskflow's server layout.
+
+The Waynergy integration requires the Linux helper on its executable path.
+Build it as shown below and run `cmake --install build/rfcomm --prefix ~/.local`.
+The Windows Deskflow build includes its helper automatically.
+
+## Command-line setup
+
 Pair the devices in the OS, then obtain both controller addresses on the Linux
 side with `bluetoothctl show` (local controller) and
 `bluetoothctl devices Paired` (Windows controller).
